@@ -1,4 +1,4 @@
-const release = 'whalesong-6ace33a4f0f26595'
+const release = 'whalesong-6c96281a2b1aae30'
 const prefix = 'whalesong:' + self.registration.scope + ':'
 const name = prefix + release
 const url = (path) => new URL(path, self.registration.scope).href

@@ -261,9 +261,16 @@ function library() {
         (prefs.clock ? ' · ' + fmt(time) : '') +
         '</p><strong>' +
         song.join(' · ') +
-        '</strong></div>' +
+        '</strong><p class="sub copy-result" role="status"></p>' +
+        '<input class="copy-text" type="text" aria-label="Notes for song ' +
+        (i + 1) +
+        '" readonly hidden></div><div class="song-actions">' +
         button('listen-' + i, icon('play'), 'play') +
-        '</div>'
+        '<button type="button" class="soft copy-notes" data-action="copy-' +
+        i +
+        '" aria-label="Copy notes for song ' +
+        (i + 1) +
+        '">Copy notes</button></div></div>'
       )
     })
     .join('')
@@ -277,7 +284,27 @@ function library() {
           '<p class="sub tcenter">Solve the musical notes in any order. When you finish the puzzle, your melody will appear here.</p>' +
           button('close', 'Keep playing', 'primary'),
   )
-  $$('.entry button').forEach((el) => el.setAttribute('aria-label', 'Play this song'))
+  $$('.entry .play').forEach((el) => el.setAttribute('aria-label', 'Play this song'))
+}
+async function copyNotes(i, btn) {
+  const notes = state.scores[i].song.join(' '),
+    row = btn.closest('.entry'),
+    status = row.querySelector('.copy-result'),
+    field = row.querySelector('.copy-text')
+  status.textContent = ''
+  field.hidden = true
+  try {
+    await navigator.clipboard.writeText(notes)
+    status.textContent = 'Notes copied.'
+  } catch {
+    field.value = notes
+    field.hidden = false
+    status.textContent = 'Copy unavailable. Select the notes to copy them manually.'
+    if (field.isConnected && document.activeElement === btn) {
+      field.focus()
+      field.select()
+    }
+  }
 }
 function installation() {
   if (location.protocol === 'file:')
@@ -354,7 +381,7 @@ async function download() {
 }
 function action(id, btn) {
   let [cmd, a, b] = id.split('-')
-  if (!['play', 'replay', 'listen'].includes(cmd) && playing) stopMusic()
+  if (!['play', 'replay', 'listen', 'copy'].includes(cmd) && playing) stopMusic()
   switch (cmd) {
     case 'close':
       dismiss()
@@ -413,6 +440,9 @@ function action(id, btn) {
       break
     case 'listen':
       playSong(state.scores[+a].song, true, btn)
+      break
+    case 'copy':
+      copyNotes(+a, btn)
       break
     case 'replay':
       playSong(song(), true, btn)
